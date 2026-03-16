@@ -219,10 +219,15 @@ CREATE TABLE venda_items (
 - `CategoriaController.php` - Categories CRUD
 - `MarcaController.php` - Brands CRUD
 - `ItemController.php` - Items CRUD
+- `ItemImportController.php` - Excel import for items
+- `ItemExportController.php` - Excel export for items
 - `ClienteController.php` - Customer management
 - `VendaController.php` - Sales registration (vendedor/admin)
 - `AdminVendaController.php` - Sales reports (admin only)
 - `AdminLogController.php` - Logs viewing (admin only)
+
+### Imports
+- `ItemsImport.php` - Excel import logic with validation and marca/categoria lookup
 
 ### Models
 - `User.php` - isAdmin(), isMasterAdmin(), isVendedor(), canAccessVendas(), canAccessEstoque()
@@ -242,7 +247,7 @@ CREATE TABLE venda_items (
 ### React Pages
 - `resources/js/Pages/Categorias/` - Categories management
 - `resources/js/Pages/Marcas/` - Brands management
-- `resources/js/Pages/Items/` - Items management
+- `resources/js/Pages/Items/` - Items management (Index, Create, Edit, Show, Import)
 - `resources/js/Pages/Clientes/` - Customer management
 - `resources/js/Pages/Vendas/` - Selling page with cart
 - `resources/js/Pages/Users/` - User management (admin)
@@ -268,6 +273,40 @@ CREATE TABLE venda_items (
 5. Submits sale
 6. System validates stock, creates venda record, deducts stock
 7. Sale logged in audit system
+
+### Item Import Flow (Excel)
+1. Admin/Gestor goes to /items/import
+2. Downloads template Excel file with headers and example
+3. Fills in items data (nome, descricao, valor, estoque, marca, categorias)
+4. Uploads completed Excel file
+5. System shows preview with validation results
+6. Invalid rows marked with errors (missing required fields)
+7. Warnings shown for unmatched marcas/categorias
+8. User clicks "Importar" to process valid rows
+9. Items created with marca/categoria lookups, logged in audit
+
+**Excel Format:**
+| Column | Field | Required |
+|--------|-------|----------|
+| A | nome | ✅ Yes |
+| B | descricao | No |
+| C | valor | No |
+| D | estoque | ✅ Yes |
+| E | marca | No (lookup by name) |
+| F | categorias | No (comma-separated) |
+
+### Item Export Flow (Excel)
+1. Admin/Gestor goes to /items (Items list page)
+2. Clicks "Exportar" button
+3. System generates Excel file with all items
+4. File downloads automatically: `itens_export_YYYY-MM-DD.xlsx`
+5. Export uses same format as import for round-trip compatibility
+
+**Export includes:**
+- All items sorted by name
+- Marca and categorias as readable names
+- Styled header row
+- Auto-sized columns
 
 ### Role-Based Navigation
 - **Vendedor sees**: Painel, Vendas, Clientes

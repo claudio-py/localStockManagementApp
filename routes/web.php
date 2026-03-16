@@ -4,6 +4,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\MarcaController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\ItemImportController;
+use App\Http\Controllers\ItemExportController;
 use App\Http\Controllers\AdminLogController;
 use App\Http\Controllers\AdminVendaController;
 use App\Http\Controllers\UserController;
@@ -42,6 +44,15 @@ Route::middleware('auth')->group(function () {
 
         // Marcas
         Route::resource('marcas', MarcaController::class)->except(['show']);
+
+        // Item Import (must be defined BEFORE resource to avoid conflict with items/{item})
+        Route::get('/items/import', [ItemImportController::class, 'create'])->name('items.import');
+        Route::post('/items/import/preview', [ItemImportController::class, 'preview'])->name('items.import.preview');
+        Route::post('/items/import', [ItemImportController::class, 'store'])->name('items.import.store');
+        Route::get('/items/import/template', [ItemImportController::class, 'template'])->name('items.import.template');
+
+        // Item Export
+        Route::get('/items/export', [ItemExportController::class, 'export'])->name('items.export');
 
         // Items
         Route::resource('items', ItemController::class);
