@@ -37,16 +37,19 @@ routes/web.php → Controller → Inertia::render('Page', $props) → resources/
 ```
 
 ### Role Hierarchy
-Three roles with cascading permissions:
-- `is_master_admin=true`: Full access, can create all user types
-- `role='admin'`: Can create gestores, view logs
-- `role='gestor'`: CRUD on items/categorias/marcas only
+Four roles with distinct permissions:
+- `is_master_admin=true`: Full access, can create all user types, view sales reports
+- `role='admin'`: Can create gestores & vendedores, view logs, view sales reports
+- `role='gestor_de_estoque'`: CRUD on items/categorias/marcas only (NO selling page)
+- `role='vendedor'`: ONLY selling page and customer management
 
-Check permissions with User model methods: `isAdmin()`, `isMasterAdmin()`, `canManageUsers()`, `canAccessLogs()`
+Check permissions with User model methods: `isAdmin()`, `isMasterAdmin()`, `isVendedor()`, `canAccessVendas()`, `canAccessEstoque()`
 
 ### Key Middleware
 - `SetupMiddleware`: Redirects to `/setup` when no users exist (first-run setup)
-- `AdminMiddleware`: Gates admin-only routes (users, logs)
+- `AdminMiddleware`: Gates admin-only routes (users, logs, sales reports)
+- `EstoqueMiddleware`: Blocks vendedor from stock management routes
+- `VendedorMiddleware`: Allows vendedor/admin to access selling routes
 
 ## Conventions
 
@@ -60,7 +63,7 @@ For updates, include both `old` and `new` data arrays.
 ### Portuguese Language
 - Model fields, UI text, and flash messages are in Portuguese
 - Use `nome` not `name`, `descricao` not `description`, etc.
-- Tables: `categorias`, `marcas`, `items`, `logs`
+- Tables: `categorias`, `marcas`, `items`, `logs`, `clientes`, `vendas`, `venda_items`
 
 ### Models
 All domain models use `SoftDeletes`. Track who created/updated via `created_by` and `updated_by` foreign keys to users.

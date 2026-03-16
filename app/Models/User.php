@@ -63,6 +63,21 @@ class User extends Authenticatable
         return $this->isAdmin();
     }
 
+    public function isVendedor(): bool
+    {
+        return $this->role === 'vendedor';
+    }
+
+    public function canAccessVendas(): bool
+    {
+        return $this->isVendedor() || $this->isAdmin();
+    }
+
+    public function canAccessEstoque(): bool
+    {
+        return !$this->isVendedor();
+    }
+
     public function logs(): HasMany
     {
         return $this->hasMany(Log::class);
@@ -81,5 +96,10 @@ class User extends Authenticatable
     public function createdItems(): HasMany
     {
         return $this->hasMany(Item::class, 'created_by');
+    }
+
+    public function vendas(): HasMany
+    {
+        return $this->hasMany(Venda::class);
     }
 }

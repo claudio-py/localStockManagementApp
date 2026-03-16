@@ -29,8 +29,8 @@ class UserController extends Controller
         $currentUser = auth()->user();
         
         $availableRoles = $currentUser->isMasterAdmin()
-            ? ['admin', 'gestor_de_estoque']
-            : ['gestor_de_estoque'];
+            ? ['admin', 'gestor_de_estoque', 'vendedor']
+            : ['gestor_de_estoque', 'vendedor'];
 
         return Inertia::render('Users/Create', [
             'availableRoles' => $availableRoles,
@@ -42,8 +42,8 @@ class UserController extends Controller
         $currentUser = auth()->user();
         
         $allowedRoles = $currentUser->isMasterAdmin()
-            ? ['admin', 'gestor_de_estoque']
-            : ['gestor_de_estoque'];
+            ? ['admin', 'gestor_de_estoque', 'vendedor']
+            : ['gestor_de_estoque', 'vendedor'];
 
         $validated = $request->validate([
             'nome' => 'required|string|max:255',
@@ -81,8 +81,8 @@ class UserController extends Controller
         }
 
         $availableRoles = $currentUser->isMasterAdmin()
-            ? ['admin', 'gestor_de_estoque']
-            : ['gestor_de_estoque'];
+            ? ['admin', 'gestor_de_estoque', 'vendedor']
+            : ['gestor_de_estoque', 'vendedor'];
 
         return Inertia::render('Users/Edit', [
             'user' => [
@@ -107,8 +107,8 @@ class UserController extends Controller
         }
 
         $allowedRoles = $currentUser->isMasterAdmin()
-            ? ['admin', 'gestor_de_estoque']
-            : ['gestor_de_estoque'];
+            ? ['admin', 'gestor_de_estoque', 'vendedor']
+            : ['gestor_de_estoque', 'vendedor'];
 
         $validated = $request->validate([
             'nome' => 'required|string|max:255',

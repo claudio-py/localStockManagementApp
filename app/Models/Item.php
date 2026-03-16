@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Item extends Model
@@ -50,5 +51,10 @@ class Item extends Model
     {
         return $this->belongsToMany(Categoria::class, 'item_categoria')
             ->withPivot('created_at');
+    }
+
+    public function vendaItems(): HasMany
+    {
+        return $this->hasMany(VendaItem::class);
     }
 }

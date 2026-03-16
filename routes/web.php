@@ -5,8 +5,11 @@ use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\MarcaController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\AdminLogController;
+use App\Http\Controllers\AdminVendaController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\SetupController;
+use App\Http\Controllers\ClienteController;
+use App\Http\Controllers\VendaController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -32,16 +35,30 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
-    // Categorias
-    Route::resource('categorias', CategoriaController::class)->except(['show']);
+    // Stock management routes (gestor and admin only - NOT vendedor)
+    Route::middleware('estoque')->group(function () {
+        // Categorias
+        Route::resource('categorias', CategoriaController::class)->except(['show']);
 
-    // Marcas
-    Route::resource('marcas', MarcaController::class)->except(['show']);
+        // Marcas
+        Route::resource('marcas', MarcaController::class)->except(['show']);
 
-    // Items
-    Route::resource('items', ItemController::class);
+        // Items
+        Route::resource('items', ItemController::class);
+    });
 
-    // Admin routes (user management and logs)
+    // Selling routes (vendedor and admin only - NOT gestor)
+    Route::middleware('vendedor')->group(function () {
+        // Clientes
+        Route::resource('clientes', ClienteController::class)->except(['show']);
+
+        // Vendas
+        Route::get('/vendas', [VendaController::class, 'create'])->name('vendas.create');
+        Route::post('/vendas', [VendaController::class, 'store'])->name('vendas.store');
+        Route::post('/vendas/cliente', [VendaController::class, 'storeCliente'])->name('vendas.cliente.store');
+    });
+
+    // Admin routes (user management, logs, and sales reports)
     Route::middleware('admin')->group(function () {
         Route::resource('users', UserController::class)->except(['show']);
         Route::post('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
@@ -49,6 +66,10 @@ Route::middleware('auth')->group(function () {
         Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/logs', [AdminLogController::class, 'index'])->name('logs.index');
             Route::get('/logs/{log}', [AdminLogController::class, 'show'])->name('logs.show');
+            
+            // Sales reports (admin only)
+            Route::get('/vendas', [AdminVendaController::class, 'index'])->name('vendas.index');
+            Route::get('/vendas/{venda}', [AdminVendaController::class, 'show'])->name('vendas.show');
         });
     });
 });

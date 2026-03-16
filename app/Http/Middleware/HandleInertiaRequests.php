@@ -41,6 +41,8 @@ class HandleInertiaRequests extends Middleware
                     'role' => $user->role,
                     'is_admin' => $user->isAdmin(),
                     'is_master_admin' => $user->is_master_admin,
+                    'can_access_vendas' => $user->canAccessVendas(),
+                    'can_access_estoque' => $user->canAccessEstoque(),
                 ] : null,
             ],
             'flash' => [

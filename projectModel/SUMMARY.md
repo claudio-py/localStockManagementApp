@@ -1,18 +1,19 @@
-# MeuPatrimônio - Project Summary
+# Sistema de Gestão de Estoque Local - Project Summary
 
 ## 📋 Overview
-A **Multi-Tenant Property/Inventory Management Platform** where users can self-register, create their own workspaces, and manage team members with hierarchical roles. All data is isolated per workspace with complete audit logging.
+A **Single-Tenant Stock Management System** for local organizations. Features user management with hierarchical roles, inventory control, sales registration, customer management, and complete audit logging.
+
+> **Note**: This is a simplified local version adapted from MeuPatrimônio (multi-tenant SaaS). No workspaces, no self-registration, no invitations.
 
 ---
 
 ## 🏗️ Architecture
 
-### Multi-Tenancy Model
-- **Self-registration only**: Users must register themselves - nobody can create accounts for others
-- **Workspace isolation**: All data (items, categories, brands, logs) is scoped per workspace
-- **User can belong to multiple workspaces** with different roles in each
-- **Workspace owner** is the super admin of that workspace
-- **Invitation system**: Workspace admins can only invite existing platform users
+### Single-Tenant Model
+- **Direct user creation**: Admins create user accounts directly
+- **No workspaces**: All data belongs to the single organization
+- **Setup flow**: First access creates the Master Admin account
+- **Role-based access control**: Four distinct permission levels
 
 ---
 
@@ -20,50 +21,50 @@ A **Multi-Tenant Property/Inventory Management Platform** where users can self-r
 
 ### 1. **Flexible Category & Brand System**
 - Many-to-many relationship between **Categories** and **Brands**
-- Users can create new categories OR use existing ones (within workspace)
-- Users can create new brands OR use existing ones (within workspace)
 - Items can belong to multiple categories
+- Items belong to a single brand (optional)
 
-### 2. **Workspace-Based User Roles & Hierarchy**
+### 2. **User Roles & Hierarchy**
 | Role | Description | Permissions |
 |------|-------------|-------------|
-| `owner` | Workspace creator | Full access, can invite admin & gestor users, access logs, delete workspace |
-| `admin` | Administrator | Can invite only gestor users, access logs, cannot manage admins |
-| `gestor_de_estoque` | Stock manager | Main app functionality only (items, categories, brands) |
+| `is_master_admin=true` | Master Admin | Full access, create all user types, view logs, sales reports |
+| `role='admin'` | Administrator | Create gestores & vendedores, view logs, sales reports |
+| `role='gestor_de_estoque'` | Stock Manager | CRUD items/categorias/marcas only (NO selling page) |
+| `role='vendedor'` | Seller | ONLY selling page & customer management |
 
-### 3. **User & Workspace Management Rules**
-- **Public registration enabled** - Creates user + workspace (self-registration only)
-- **No account creation by others** - Users must self-register, then can be invited
-- **No account deletion** - Accounts can only be deactivated
-- **Invitation-based team building**:
-  - Owner/Admin searches existing users by email
-  - Sends invitation with role assignment
-  - Invited user sees notification bell with pending invitations
-  - User can accept or decline invitations
-- **Hierarchical control per workspace**:
-  - Owner can: invite/edit admins and gestores, activate/deactivate anyone (except self)
-  - Admin can: invite/edit only gestores, activate/deactivate only gestores
-  - Gestor: cannot manage users
-- **Inactive workspace members cannot access that workspace**
+### 3. **User Management Rules**
+- **No self-registration** - Users are created by admins
+- **Setup page** creates first Master Admin when no users exist
+- **User deactivation** - Users can be deactivated, not deleted (soft delete)
+- **Hierarchical creation**:
+  - Master Admin can create: admin, gestor_de_estoque, vendedor
+  - Admin can create: gestor_de_estoque, vendedor
 
-### 4. **Invitation System**
-- Real-time email search when inviting (autocomplete after 3 chars)
-- Pending invitations shown in Users page
-- Notification bell in navigation showing pending invite count
-- Dedicated page for users to manage their invitations
-- Invitations can be accepted, declined, or cancelled
+### 4. **Selling System**
+- **Vendedor role**: Can only access Vendas (selling) and Clientes pages
+- **Gestor role**: Cannot access selling features
+- **Admin roles**: Full access to both stock and selling features
+- **Sales flow**:
+  - Select items with quantity and price
+  - Optionally assign a customer
+  - Submit sale → stock is automatically deducted
+- **Sales reports**: Only visible to admins (Admin > Relatório)
 
-### 5. **Audit/Logging System**
-- Track ALL user actions (login, logout, create, update, delete, activate, deactivate, invite, accept_invite)
-- Logs are scoped per workspace
+### 5. **Customer Management**
+- Customers table with: nome, telefone, email, endereco
+- Vendedores and admins can manage customers
+- Quick-add customer modal in selling page
+
+### 6. **Audit/Logging System**
+- Track ALL user actions (login, logout, create, update, delete, activate, deactivate)
 - Log table with:
   - `action_type` - what happened
   - `action_table` - which entity affected
   - `action_data` - JSON details of the operation
 - `created_by` / `updated_by` on all major tables
-- Only `owner` and `admin` can access logs
+- Only admins can access logs
 
-### 6. **Soft Delete**
+### 7. **Soft Delete**
 - Use `deleted_at` for logical deletion (data preservation)
 
 ---
@@ -71,7 +72,7 @@ A **Multi-Tenant Property/Inventory Management Platform** where users can self-r
 ## 🗃️ SQL Schema
 
 ```sql
--- Users table (global accounts)
+-- Users table
 CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nome VARCHAR(255) NOT NULL,
@@ -80,99 +81,49 @@ CREATE TABLE users (
     email_verified_at TIMESTAMP NULL,
     password VARCHAR(255) NOT NULL,
     cod_funcionario VARCHAR(20) NULL,
+    role VARCHAR(20) NOT NULL DEFAULT 'gestor_de_estoque',
+        -- Values: 'admin', 'gestor_de_estoque', 'vendedor'
     active BOOLEAN NOT NULL DEFAULT 1,
+    is_master_admin BOOLEAN NOT NULL DEFAULT 0,
     remember_token VARCHAR(100) NULL,
     created_at TIMESTAMP NULL,
     updated_at TIMESTAMP NULL,
     deleted_at TIMESTAMP NULL
 );
 
--- Workspaces (tenant containers)
-CREATE TABLE workspaces (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    nome VARCHAR(255) NOT NULL,
-    slug VARCHAR(255) NOT NULL UNIQUE,
-    descricao TEXT NULL,
-    owner_id INTEGER NOT NULL,
-    active BOOLEAN NOT NULL DEFAULT 1,
-    created_at TIMESTAMP NULL,
-    updated_at TIMESTAMP NULL,
-    deleted_at TIMESTAMP NULL,
-    FOREIGN KEY (owner_id) REFERENCES users(id)
-);
-
--- Workspace membership (many-to-many with role)
-CREATE TABLE workspace_user (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    workspace_id INTEGER NOT NULL,
-    user_id INTEGER NOT NULL,
-    role VARCHAR(20) NOT NULL DEFAULT 'gestor_de_estoque'
-        CHECK (role IN ('admin', 'gestor_de_estoque')),
-    active BOOLEAN NOT NULL DEFAULT 1,
-    created_at TIMESTAMP NULL,
-    updated_at TIMESTAMP NULL,
-    UNIQUE (workspace_id, user_id),
-    FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
-
--- Workspace invitations (pending team invites)
-CREATE TABLE workspace_invitations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    workspace_id INTEGER NOT NULL,
-    user_id INTEGER NOT NULL,
-    invited_by INTEGER NOT NULL,
-    role VARCHAR(20) NOT NULL DEFAULT 'gestor_de_estoque'
-        CHECK (role IN ('admin', 'gestor_de_estoque')),
-    status VARCHAR(20) NOT NULL DEFAULT 'pending'
-        CHECK (status IN ('pending', 'accepted', 'declined')),
-    created_at TIMESTAMP NULL,
-    updated_at TIMESTAMP NULL,
-    UNIQUE (workspace_id, user_id, status),
-    FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (invited_by) REFERENCES users(id) ON DELETE CASCADE
-);
-
--- Centralized action logging (per workspace)
+-- Centralized action logging
 CREATE TABLE logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    workspace_id INTEGER NULL,
     user_id INTEGER NOT NULL,
     action_type VARCHAR(50) NOT NULL,
     action_table VARCHAR(50) NULL,
     action_data TEXT NULL, -- JSON
     action_timestamp TIMESTAMP NOT NULL,
-    FOREIGN KEY (workspace_id) REFERENCES workspaces(id),
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
--- Brands (per workspace)
+-- Brands
 CREATE TABLE marcas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    workspace_id INTEGER NOT NULL,
     nome VARCHAR(255) NOT NULL,
     created_by INTEGER NULL,
     updated_by INTEGER NULL,
     created_at TIMESTAMP NULL,
     updated_at TIMESTAMP NULL,
     deleted_at TIMESTAMP NULL,
-    FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
     FOREIGN KEY (created_by) REFERENCES users(id),
     FOREIGN KEY (updated_by) REFERENCES users(id)
 );
 
--- Categories (per workspace)
+-- Categories
 CREATE TABLE categorias (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    workspace_id INTEGER NOT NULL,
     nome VARCHAR(255) NOT NULL,
     created_by INTEGER NULL,
     updated_by INTEGER NULL,
     created_at TIMESTAMP NULL,
     updated_at TIMESTAMP NULL,
     deleted_at TIMESTAMP NULL,
-    FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
     FOREIGN KEY (created_by) REFERENCES users(id),
     FOREIGN KEY (updated_by) REFERENCES users(id)
 );
@@ -186,10 +137,9 @@ CREATE TABLE marca_categoria (
     FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE CASCADE
 );
 
--- Inventory items (per workspace)
+-- Inventory items
 CREATE TABLE items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    workspace_id INTEGER NOT NULL,
     nome VARCHAR(255) NOT NULL,
     descricao TEXT NULL,
     imagem VARCHAR(255) NULL,
@@ -201,7 +151,6 @@ CREATE TABLE items (
     created_at TIMESTAMP NULL,
     updated_at TIMESTAMP NULL,
     deleted_at TIMESTAMP NULL,
-    FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
     FOREIGN KEY (marca_id) REFERENCES marcas(id),
     FOREIGN KEY (created_by) REFERENCES users(id),
     FOREIGN KEY (updated_by) REFERENCES users(id)
@@ -215,145 +164,137 @@ CREATE TABLE item_categoria (
     FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE,
     FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE CASCADE
 );
+
+-- Customers
+CREATE TABLE clientes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome VARCHAR(255) NOT NULL,
+    telefone VARCHAR(20) NULL,
+    email VARCHAR(255) NULL,
+    endereco VARCHAR(255) NULL,
+    created_by INTEGER NULL,
+    updated_by INTEGER NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
+    deleted_at TIMESTAMP NULL,
+    FOREIGN KEY (created_by) REFERENCES users(id),
+    FOREIGN KEY (updated_by) REFERENCES users(id)
+);
+
+-- Sales
+CREATE TABLE vendas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cliente_id INTEGER NULL,
+    user_id INTEGER NOT NULL, -- vendedor who made the sale
+    total DECIMAL(10,2) NOT NULL DEFAULT 0,
+    observacoes TEXT NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
+    FOREIGN KEY (cliente_id) REFERENCES clientes(id),
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- Sale items (line items)
+CREATE TABLE venda_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    venda_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
+    quantidade INTEGER NOT NULL,
+    preco_unitario DECIMAL(10,2) NOT NULL,
+    subtotal DECIMAL(10,2) NOT NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
+    FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE CASCADE,
+    FOREIGN KEY (item_id) REFERENCES items(id)
+);
 ```
-
----
-
-## ✅ Implementation Status
-
-### Backend (Laravel 12)
-| Component | Status |
-|-----------|--------|
-| Migrations (11 tables) | ✅ Created |
-| Models (7 models incl. WorkspaceInvitation) | ✅ Created |
-| Controllers (7 controllers incl. InvitationController) | ✅ Created |
-| Routes with workspace context | ✅ Configured |
-| WorkspaceMiddleware | ✅ Created |
-| AdminMiddleware | ✅ Updated |
-| Database Seeder | ✅ Updated |
-| Login/Logout Logging | ✅ Implemented |
-| Inactive user login block | ✅ Implemented |
-| HandleInertiaRequests (workspace + invites sharing) | ✅ Updated |
-| User search API for invitations | ✅ Implemented |
-
-### Frontend (React + Inertia)
-| Component | Status |
-|-----------|--------|
-| Dashboard | ✅ Complete |
-| Workspaces CRUD | ✅ Complete |
-| Workspace Switcher (nav) | ✅ Complete |
-| Categorias CRUD | ✅ Complete |
-| Marcas CRUD | ✅ Complete |
-| Items CRUD | ✅ Complete |
-| Users/Members Management | ✅ Complete |
-| Invitation System (realtime search) | ✅ Complete |
-| Notification Bell (pending invites count) | ✅ Complete |
-| Invitations Page (accept/decline) | ✅ Complete |
-| Admin Logs | ✅ Complete |
-| Profile (no delete) | ✅ Complete |
-| Dark Theme | ✅ Default with toggle |
-| Registration with workspace | ✅ Complete |
-| Flash Messages | ✅ Complete |
-
----
-
-## 🔧 Setup Instructions
-
-### 1. Run Migrations and Seeder
-```bash
-php artisan migrate:fresh --seed
-```
-
-### 2. Create Storage Link (for images)
-```bash
-php artisan storage:link
-```
-
-### 3. Build Frontend
-```bash
-npm run build
-```
-
-### 4. Start Server
-```bash
-php artisan serve
-```
-
----
-
-## 👤 Default Users (Demo Workspace)
-
-| Email | Password | Role in "Empresa Demo" |
-|-------|----------|------------------------|
-| demo@meupatrimonio.com | password | owner |
-| admin@meupatrimonio.com | password | admin |
-| gestor@meupatrimonio.com | password | gestor_de_estoque |
 
 ---
 
 ## 📁 Key Files
 
 ### Controllers
-- `WorkspaceController.php` - Workspace management and switching
-- `UserController.php` - Workspace member management
-- `InvitationController.php` - User search, send/accept/decline invitations
-- `CategoriaController.php` - Categories CRUD (workspace-scoped)
-- `MarcaController.php` - Brands CRUD (workspace-scoped)
-- `ItemController.php` - Items CRUD (workspace-scoped)
-- `AdminLogController.php` - Logs viewing (workspace-scoped)
+- `SetupController.php` - Initial setup (create first admin)
+- `UserController.php` - User management (admin only)
+- `CategoriaController.php` - Categories CRUD
+- `MarcaController.php` - Brands CRUD
+- `ItemController.php` - Items CRUD
+- `ClienteController.php` - Customer management
+- `VendaController.php` - Sales registration (vendedor/admin)
+- `AdminVendaController.php` - Sales reports (admin only)
+- `AdminLogController.php` - Logs viewing (admin only)
 
 ### Models
-- `Workspace.php` - owner(), members(), hasMember(), getMemberRole()
-- `WorkspaceInvitation.php` - accept(), decline(), isPending()
-- `User.php` - allWorkspaces(), getRoleInWorkspace(), isOwnerOf(), canManageUsers()
-- `Log.php` - with static registrar() method (workspace-aware)
-- `Marca.php`, `Categoria.php`, `Item.php` - with workspace relationship
+- `User.php` - isAdmin(), isMasterAdmin(), isVendedor(), canAccessVendas(), canAccessEstoque()
+- `Item.php` - with marca, categorias, vendaItems relationships
+- `Cliente.php` - with vendas relationship
+- `Venda.php` - with cliente, user, vendaItems relationships
+- `VendaItem.php` - pivot with item and venda
+- `Marca.php`, `Categoria.php` - with createdBy/updatedBy
+- `Log.php` - with static registrar() method
 
 ### Middleware
-- `WorkspaceMiddleware.php` - Sets workspace context from session
-- `AdminMiddleware.php` - Checks workspace-based permissions
-- `HandleInertiaRequests.php` - Shares workspace, workspaces, pendingInvitationsCount
+- `SetupMiddleware.php` - Redirects to /setup when no users exist
+- `AdminMiddleware.php` - Gates admin-only routes
+- `EstoqueMiddleware.php` - Blocks vendedor from stock routes
+- `VendedorMiddleware.php` - Allows vendedor/admin to selling routes
 
 ### React Pages
-- `resources/js/Pages/Workspaces/` - Workspace management
-- `resources/js/Pages/Users/` - Workspace member management with realtime search
-- `resources/js/Pages/Invitations/` - Accept/decline pending invitations
-- `resources/js/Pages/Categorias/` - Categories
-- `resources/js/Pages/Marcas/` - Brands
-- `resources/js/Pages/Items/` - Items
-- `resources/js/Pages/Admin/Logs/` - Logs
-
-### Theme
-- `resources/js/Contexts/ThemeContext.jsx` - Dark mode context
-- `resources/js/Components/ThemeToggle.jsx` - Toggle button
+- `resources/js/Pages/Categorias/` - Categories management
+- `resources/js/Pages/Marcas/` - Brands management
+- `resources/js/Pages/Items/` - Items management
+- `resources/js/Pages/Clientes/` - Customer management
+- `resources/js/Pages/Vendas/` - Selling page with cart
+- `resources/js/Pages/Users/` - User management (admin)
+- `resources/js/Pages/Admin/Logs/` - Audit logs (admin)
+- `resources/js/Pages/Admin/Vendas/` - Sales reports (admin)
 
 ---
 
 ## 🔄 Key Flows
 
-### Registration Flow
-1. User fills: nome, email, password, workspace_nome
-2. System creates User record
-3. System creates Workspace with user as owner_id
-4. Session stores current_workspace_id
-5. User redirected to dashboard
+### Setup Flow (First Access)
+1. No users exist in database
+2. SetupMiddleware redirects to /setup
+3. User fills: nome, email, password
+4. System creates User with is_master_admin=true
+5. User redirected to login
 
-### Workspace Switching Flow
-1. User clicks workspace in nav dropdown
-2. POST to /workspaces/{id}/switch
-3. Session updated with new current_workspace_id
-4. User redirected to dashboard
+### Selling Flow
+1. Vendedor goes to /vendas
+2. Searches/selects items from available stock
+3. Adjusts quantity and price per item
+4. Optionally selects or quick-creates a customer
+5. Submits sale
+6. System validates stock, creates venda record, deducts stock
+7. Sale logged in audit system
 
-### Invitation Flow (Adding Team Members)
-1. Owner/Admin goes to Users page > "Convidar Membro"
-2. Searches for existing user by email (realtime autocomplete)
-3. Selects user and assigns role (admin or gestor)
-4. Sends invitation
-5. Invited user sees notification bell with count
-6. Clicks bell to go to Invitations page
-7. Accepts or declines invitation
-8. If accepted, user is added to workspace with assigned role
+### Role-Based Navigation
+- **Vendedor sees**: Painel, Vendas, Clientes
+- **Gestor sees**: Painel, Categorias, Marcas, Itens
+- **Admin sees**: All above + Usuários, Logs, Relatório
 
 ---
 
-*Updated: 2026-01-20*
+## 🔧 Commands
+
+```bash
+# Development (server + queue + logs + vite)
+composer dev
+
+# Run tests
+composer test
+
+# Run single test
+php artisan test --filter=test_name
+
+# Clear cache
+php artisan optimize:clear
+
+# Reset database
+php artisan migrate:fresh
+```
+
+---
+
+*Updated: 2026-03-16*

@@ -46,24 +46,44 @@ export default function AuthenticatedLayout({ header, children }) {
                                 >
                                     Painel
                                 </NavLink>
-                                <NavLink
-                                    href={route('categorias.index')}
-                                    active={route().current('categorias.*')}
-                                >
-                                    Categorias
-                                </NavLink>
-                                <NavLink
-                                    href={route('marcas.index')}
-                                    active={route().current('marcas.*')}
-                                >
-                                    Marcas
-                                </NavLink>
-                                <NavLink
-                                    href={route('items.index')}
-                                    active={route().current('items.*')}
-                                >
-                                    Itens
-                                </NavLink>
+                                {auth.user.can_access_estoque && (
+                                    <>
+                                        <NavLink
+                                            href={route('categorias.index')}
+                                            active={route().current('categorias.*')}
+                                        >
+                                            Categorias
+                                        </NavLink>
+                                        <NavLink
+                                            href={route('marcas.index')}
+                                            active={route().current('marcas.*')}
+                                        >
+                                            Marcas
+                                        </NavLink>
+                                        <NavLink
+                                            href={route('items.index')}
+                                            active={route().current('items.*')}
+                                        >
+                                            Itens
+                                        </NavLink>
+                                    </>
+                                )}
+                                {auth.user.can_access_vendas && (
+                                    <>
+                                        <NavLink
+                                            href={route('vendas.create')}
+                                            active={route().current('vendas.*')}
+                                        >
+                                            Vendas
+                                        </NavLink>
+                                        <NavLink
+                                            href={route('clientes.index')}
+                                            active={route().current('clientes.*')}
+                                        >
+                                            Clientes
+                                        </NavLink>
+                                    </>
+                                )}
                                 {auth.user.is_admin && (
                                     <>
                                         <NavLink
@@ -77,6 +97,12 @@ export default function AuthenticatedLayout({ header, children }) {
                                             active={route().current('admin.logs.*')}
                                         >
                                             Logs
+                                        </NavLink>
+                                        <NavLink
+                                            href={route('admin.vendas.index')}
+                                            active={route().current('admin.vendas.*')}
+                                        >
+                                            Relatório
                                         </NavLink>
                                     </>
                                 )}
@@ -188,24 +214,44 @@ export default function AuthenticatedLayout({ header, children }) {
                         >
                             Painel
                         </ResponsiveNavLink>
-                        <ResponsiveNavLink
-                            href={route('categorias.index')}
-                            active={route().current('categorias.*')}
-                        >
-                            Categorias
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink
-                            href={route('marcas.index')}
-                            active={route().current('marcas.*')}
-                        >
-                            Marcas
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink
-                            href={route('items.index')}
-                            active={route().current('items.*')}
-                        >
-                            Itens
-                        </ResponsiveNavLink>
+                        {auth.user.can_access_estoque && (
+                            <>
+                                <ResponsiveNavLink
+                                    href={route('categorias.index')}
+                                    active={route().current('categorias.*')}
+                                >
+                                    Categorias
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('marcas.index')}
+                                    active={route().current('marcas.*')}
+                                >
+                                    Marcas
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('items.index')}
+                                    active={route().current('items.*')}
+                                >
+                                    Itens
+                                </ResponsiveNavLink>
+                            </>
+                        )}
+                        {auth.user.can_access_vendas && (
+                            <>
+                                <ResponsiveNavLink
+                                    href={route('vendas.create')}
+                                    active={route().current('vendas.*')}
+                                >
+                                    Vendas
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('clientes.index')}
+                                    active={route().current('clientes.*')}
+                                >
+                                    Clientes
+                                </ResponsiveNavLink>
+                            </>
+                        )}
                         {auth.user.is_admin && (
                             <>
                                 <ResponsiveNavLink
@@ -219,6 +265,12 @@ export default function AuthenticatedLayout({ header, children }) {
                                     active={route().current('admin.logs.*')}
                                 >
                                     Logs
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('admin.vendas.index')}
+                                    active={route().current('admin.vendas.*')}
+                                >
+                                    Relatório
                                 </ResponsiveNavLink>
                             </>
                         )}
