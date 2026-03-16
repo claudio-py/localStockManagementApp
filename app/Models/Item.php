@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\NormalizesText;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Item extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, NormalizesText;
 
     protected $fillable = [
         'nome',
@@ -30,6 +31,25 @@ class Item extends Model
             'valor' => 'decimal:2',
             'estoque' => 'integer',
         ];
+    }
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($item) {
+            $item->nome = self::normalizeText($item->nome);
+            if ($item->descricao) {
+                $item->descricao = self::normalizeText($item->descricao);
+            }
+        });
+
+        static::updating(function ($item) {
+            $item->nome = self::normalizeText($item->nome);
+            if ($item->descricao) {
+                $item->descricao = self::normalizeText($item->descricao);
+            }
+        });
     }
 
     public function marca(): BelongsTo

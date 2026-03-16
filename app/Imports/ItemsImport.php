@@ -6,14 +6,18 @@ use App\Models\Categoria;
 use App\Models\Item;
 use App\Models\Log;
 use App\Models\Marca;
+use App\Traits\NormalizesText;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class ItemsImport
 {
+    use NormalizesText;
+
     protected array $errors = [];
     protected int $importedCount = 0;
+    protected int $updatedCount = 0;
     protected int $skippedCount = 0;
 
     /**
@@ -54,6 +58,8 @@ class ItemsImport
             'rows' => $previewData,
             'valid_count' => collect($previewData)->where('valid', true)->count(),
             'invalid_count' => collect($previewData)->where('valid', false)->count(),
+            'new_count' => collect($previewData)->where('valid', true)->where('exists', false)->count(),
+            'update_count' => collect($previewData)->where('valid', true)->where('exists', true)->count(),
         ];
     }
 
@@ -69,6 +75,7 @@ class ItemsImport
         $rowNumber = 1;
         $this->errors = [];
         $this->importedCount = 0;
+        $this->updatedCount = 0;
         $this->skippedCount = 0;
 
         foreach ($rows as $row) {
@@ -90,12 +97,12 @@ class ItemsImport
                 continue;
             }
 
-            $this->createItem($rowData['data']);
-            $this->importedCount++;
+            $this->createOrUpdateItem($rowData['data'], $rowData['existing_item']);
         }
 
         return [
             'imported' => $this->importedCount,
+            'updated' => $this->updatedCount,
             'skipped' => $this->skippedCount,
             'errors' => $this->errors,
         ];
@@ -117,25 +124,34 @@ class ItemsImport
             'categorias_nomes' => trim((string) ($row[5] ?? '')) ?: null,
         ];
 
-        // Lookup marca
+        // Check if item already exists (normalized comparison)
+        $existingItem = null;
+        if (!empty($data['nome'])) {
+            $normalizedName = self::normalizeText($data['nome']);
+            $existingItem = Item::where('nome', $normalizedName)->first();
+        }
+
+        // Lookup marca (normalized)
         $marca = null;
         $marcaWarning = null;
         if ($data['marca_nome']) {
-            $marca = Marca::whereRaw('LOWER(nome) = ?', [strtolower($data['marca_nome'])])->first();
+            $normalizedMarca = self::normalizeText($data['marca_nome']);
+            $marca = Marca::where('nome', $normalizedMarca)->first();
             if (!$marca) {
                 $marcaWarning = "Marca '{$data['marca_nome']}' não encontrada";
             }
         }
         $data['marca_id'] = $marca?->id;
 
-        // Lookup categorias
+        // Lookup categorias (normalized)
         $categorias = [];
         $categoriasWarnings = [];
         if ($data['categorias_nomes']) {
             $names = array_map('trim', explode(',', $data['categorias_nomes']));
             foreach ($names as $name) {
                 if (empty($name)) continue;
-                $categoria = Categoria::whereRaw('LOWER(nome) = ?', [strtolower($name)])->first();
+                $normalizedCategoria = self::normalizeText($name);
+                $categoria = Categoria::where('nome', $normalizedCategoria)->first();
                 if ($categoria) {
                     $categorias[] = $categoria->id;
                 } else {
@@ -176,6 +192,9 @@ class ItemsImport
             'valid' => $validator->passes(),
             'errors' => $errors,
             'warnings' => $warnings,
+            'exists' => $existingItem !== null,
+            'existing_item' => $existingItem,
+            'current_stock' => $existingItem?->estoque,
         ];
     }
 
@@ -213,8 +232,28 @@ class ItemsImport
         return is_numeric($value) ? (int) $value : null;
     }
 
-    protected function createItem(array $data): Item
+    protected function createOrUpdateItem(array $data, ?Item $existingItem): Item
     {
+        if ($existingItem) {
+            // Item exists - add stock to existing
+            $oldStock = $existingItem->estoque;
+            $existingItem->estoque += $data['estoque'];
+            $existingItem->updated_by = Auth::id();
+            $existingItem->save();
+
+            Log::registrar(Auth::id(), 'import_stock_update', 'items', [
+                'id' => $existingItem->id,
+                'nome' => $existingItem->nome,
+                'old_stock' => $oldStock,
+                'added_stock' => $data['estoque'],
+                'new_stock' => $existingItem->estoque,
+            ]);
+
+            $this->updatedCount++;
+            return $existingItem;
+        }
+
+        // New item - create
         $item = Item::create([
             'nome' => $data['nome'],
             'descricao' => $data['descricao'],
@@ -233,6 +272,7 @@ class ItemsImport
             'nome' => $item->nome,
         ]);
 
+        $this->importedCount++;
         return $item;
     }
 }

@@ -64,8 +64,16 @@ class ItemImportController extends Controller
         // Clean up temp files in imports folder
         $this->cleanupOldImports();
 
-        if ($result['imported'] > 0) {
-            $message = "{$result['imported']} item(ns) importado(s) com sucesso.";
+        $totalProcessed = $result['imported'] + $result['updated'];
+        if ($totalProcessed > 0) {
+            $messages = [];
+            if ($result['imported'] > 0) {
+                $messages[] = "{$result['imported']} item(ns) criado(s)";
+            }
+            if ($result['updated'] > 0) {
+                $messages[] = "{$result['updated']} estoque(s) atualizado(s)";
+            }
+            $message = implode(', ', $messages) . '.';
             if ($result['skipped'] > 0) {
                 $message .= " {$result['skipped']} linha(s) ignorada(s) por erros.";
             }

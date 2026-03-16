@@ -67,6 +67,16 @@ A **Single-Tenant Stock Management System** for local organizations. Features us
 ### 7. **Soft Delete**
 - Use `deleted_at` for logical deletion (data preservation)
 
+### 8. **Data Processing**
+- All text fields are automatically **normalized** before saving:
+  - Converted to **UPPERCASE**
+  - Accents and special characters are **removed** (ç→C, á→A, ã→A, etc.)
+  - Applied to: Item (`nome`, `descricao`), Marca (`nome`), Categoria (`nome`)
+- Uses `NormalizesText` trait (`app/Traits/NormalizesText.php`)
+- Case-insensitive unique validation for names
+- Excel import with stock merging (existing items get stock added)
+- Migration command: `php artisan data:uppercase` (normalizes existing data)
+
 ---
 
 ## 🗃️ SQL Schema
@@ -279,11 +289,15 @@ CREATE TABLE venda_items (
 2. Downloads template Excel file with headers and example
 3. Fills in items data (nome, descricao, valor, estoque, marca, categorias)
 4. Uploads completed Excel file
-5. System shows preview with validation results
-6. Invalid rows marked with errors (missing required fields)
+5. System shows preview with validation results:
+   - **"Novo"** badge (green): Item will be created
+   - **"+ Estoque"** badge (yellow): Item exists, stock will be added
+   - **"Erro"** badge (red): Validation failed
+6. Stock calculation shown for existing items: `current + imported = total`
 7. Warnings shown for unmatched marcas/categorias
 8. User clicks "Importar" to process valid rows
-9. Items created with marca/categoria lookups, logged in audit
+9. All text automatically converted to UPPERCASE
+10. Items created or stock updated, logged in audit
 
 **Excel Format:**
 | Column | Field | Required |
@@ -332,6 +346,9 @@ php artisan optimize:clear
 
 # Reset database
 php artisan migrate:fresh
+
+# Convert existing data to uppercase (run once after deployment)
+php artisan data:uppercase
 ```
 
 ---

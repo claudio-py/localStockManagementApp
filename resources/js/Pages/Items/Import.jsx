@@ -104,6 +104,8 @@ export default function Import({ preview = null, fileName = null }) {
                                     <li>• Colunas obrigatórias: <strong>nome</strong> e <strong>estoque</strong></li>
                                     <li>• Marcas e categorias devem existir no sistema (serão ignoradas se não encontradas)</li>
                                     <li>• Múltiplas categorias devem ser separadas por vírgula</li>
+                                    <li>• <strong>Itens existentes:</strong> se o nome já existir, o estoque será somado ao atual</li>
+                                    <li>• Todos os textos serão convertidos para MAIÚSCULAS automaticamente</li>
                                 </ul>
                                 <div className="mt-3">
                                     <a
@@ -196,9 +198,17 @@ export default function Import({ preview = null, fileName = null }) {
                                         <div>
                                             <h3 className="text-lg font-medium">Pré-visualização: {fileName}</h3>
                                             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                                <span className="text-green-600 dark:text-green-400 font-medium">
-                                                    {preview.valid_count} válido(s)
-                                                </span>
+                                                {preview.new_count > 0 && (
+                                                    <span className="text-green-600 dark:text-green-400 font-medium">
+                                                        {preview.new_count} novo(s)
+                                                    </span>
+                                                )}
+                                                {preview.new_count > 0 && preview.update_count > 0 && ' • '}
+                                                {preview.update_count > 0 && (
+                                                    <span className="text-yellow-600 dark:text-yellow-400 font-medium">
+                                                        {preview.update_count} atualização(ões) de estoque
+                                                    </span>
+                                                )}
                                                 {preview.invalid_count > 0 && (
                                                     <>
                                                         {' • '}
@@ -225,7 +235,7 @@ export default function Import({ preview = null, fileName = null }) {
                                                         #
                                                     </th>
                                                     <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                                        Status
+                                                        Ação
                                                     </th>
                                                     <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                                         Nome
@@ -249,18 +259,22 @@ export default function Import({ preview = null, fileName = null }) {
                                             </thead>
                                             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                                                 {preview.rows.map((row, index) => (
-                                                    <tr key={index} className={!row.valid ? 'bg-red-50 dark:bg-red-900/10' : ''}>
+                                                    <tr key={index} className={!row.valid ? 'bg-red-50 dark:bg-red-900/10' : row.exists ? 'bg-yellow-50 dark:bg-yellow-900/10' : ''}>
                                                         <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
                                                             {row.row}
                                                         </td>
                                                         <td className="px-3 py-2">
-                                                            {row.valid ? (
-                                                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">
-                                                                    OK
-                                                                </span>
-                                                            ) : (
+                                                            {!row.valid ? (
                                                                 <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100">
                                                                     Erro
+                                                                </span>
+                                                            ) : row.exists ? (
+                                                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100">
+                                                                    + Estoque
+                                                                </span>
+                                                            ) : (
+                                                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">
+                                                                    Novo
                                                                 </span>
                                                             )}
                                                         </td>
@@ -271,7 +285,13 @@ export default function Import({ preview = null, fileName = null }) {
                                                             {formatCurrency(row.data.valor)}
                                                         </td>
                                                         <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
-                                                            {row.data.estoque ?? '-'}
+                                                            {row.exists ? (
+                                                                <span title={`Estoque atual: ${row.current_stock}`}>
+                                                                    {row.current_stock} + {row.data.estoque} = <strong>{row.current_stock + row.data.estoque}</strong>
+                                                                </span>
+                                                            ) : (
+                                                                row.data.estoque ?? '-'
+                                                            )}
                                                         </td>
                                                         <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
                                                             {row.data.marca_id ? (
@@ -309,6 +329,11 @@ export default function Import({ preview = null, fileName = null }) {
                                                                         <li key={i}>• {warn}</li>
                                                                     ))}
                                                                 </ul>
+                                                            )}
+                                                            {row.exists && row.valid && (
+                                                                <span className="text-yellow-600 dark:text-yellow-400 text-xs">
+                                                                    • Item já existe, estoque será somado
+                                                                </span>
                                                             )}
                                                         </td>
                                                     </tr>

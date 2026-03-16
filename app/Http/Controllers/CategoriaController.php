@@ -31,7 +31,17 @@ class CategoriaController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'nome' => 'required|string|max:255',
+            'nome' => [
+                'required',
+                'string',
+                'max:255',
+                function ($attribute, $value, $fail) {
+                    $exists = Categoria::whereRaw('UPPER(nome) = ?', [mb_strtoupper($value)])->exists();
+                    if ($exists) {
+                        $fail('Já existe uma categoria com este nome.');
+                    }
+                },
+            ],
         ]);
 
         $categoria = Categoria::create([
@@ -58,7 +68,19 @@ class CategoriaController extends Controller
     public function update(Request $request, Categoria $categoria): RedirectResponse
     {
         $validated = $request->validate([
-            'nome' => 'required|string|max:255',
+            'nome' => [
+                'required',
+                'string',
+                'max:255',
+                function ($attribute, $value, $fail) use ($categoria) {
+                    $exists = Categoria::whereRaw('UPPER(nome) = ?', [mb_strtoupper($value)])
+                        ->where('id', '!=', $categoria->id)
+                        ->exists();
+                    if ($exists) {
+                        $fail('Já existe uma categoria com este nome.');
+                    }
+                },
+            ],
         ]);
 
         $oldData = $categoria->toArray();

@@ -36,7 +36,17 @@ class MarcaController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'nome' => 'required|string|max:255',
+            'nome' => [
+                'required',
+                'string',
+                'max:255',
+                function ($attribute, $value, $fail) {
+                    $exists = Marca::whereRaw('UPPER(nome) = ?', [mb_strtoupper($value)])->exists();
+                    if ($exists) {
+                        $fail('Já existe uma marca com este nome.');
+                    }
+                },
+            ],
             'categorias' => 'nullable|array',
             'categorias.*' => 'exists:categorias,id',
         ]);
@@ -74,7 +84,19 @@ class MarcaController extends Controller
     public function update(Request $request, Marca $marca): RedirectResponse
     {
         $validated = $request->validate([
-            'nome' => 'required|string|max:255',
+            'nome' => [
+                'required',
+                'string',
+                'max:255',
+                function ($attribute, $value, $fail) use ($marca) {
+                    $exists = Marca::whereRaw('UPPER(nome) = ?', [mb_strtoupper($value)])
+                        ->where('id', '!=', $marca->id)
+                        ->exists();
+                    if ($exists) {
+                        $fail('Já existe uma marca com este nome.');
+                    }
+                },
+            ],
             'categorias' => 'nullable|array',
             'categorias.*' => 'exists:categorias,id',
         ]);

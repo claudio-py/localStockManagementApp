@@ -40,7 +40,17 @@ class ItemController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'nome' => 'required|string|max:255',
+            'nome' => [
+                'required',
+                'string',
+                'max:255',
+                function ($attribute, $value, $fail) {
+                    $exists = \App\Models\Item::whereRaw('UPPER(nome) = ?', [mb_strtoupper($value)])->exists();
+                    if ($exists) {
+                        $fail('Já existe um item com este nome.');
+                    }
+                },
+            ],
             'descricao' => 'nullable|string',
             'imagem' => 'nullable|image|max:2048',
             'valor' => 'nullable|numeric|min:0',
@@ -103,7 +113,19 @@ class ItemController extends Controller
     public function update(Request $request, Item $item): RedirectResponse
     {
         $validated = $request->validate([
-            'nome' => 'required|string|max:255',
+            'nome' => [
+                'required',
+                'string',
+                'max:255',
+                function ($attribute, $value, $fail) use ($item) {
+                    $exists = \App\Models\Item::whereRaw('UPPER(nome) = ?', [mb_strtoupper($value)])
+                        ->where('id', '!=', $item->id)
+                        ->exists();
+                    if ($exists) {
+                        $fail('Já existe um item com este nome.');
+                    }
+                },
+            ],
             'descricao' => 'nullable|string',
             'imagem' => 'nullable|image|max:2048',
             'valor' => 'nullable|numeric|min:0',
