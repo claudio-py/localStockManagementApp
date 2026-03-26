@@ -200,14 +200,16 @@ Ao acessar pela primeira vez, você será direcionado para a página de **Config
 
 ### Credenciais Padrão (Desenvolvimento)
 
-Após executar as migrações e seeds, use as seguintes credenciais:
+Após executar as migrações e seeds, use as seguintes credenciais para testar cada tipo de usuário:
 
-| Campo | Valor |
-|-------|-------|
-| **Email** | `admin@sistema.local` |
-| **Senha** | `admin123` |
+| Cargo | Email | Senha |
+|-------|-------|-------|
+| **Admin Principal** | `admin@sistema.local` | `admin123` |
+| **Administrador** | `subadmin@sistema.local` | `subadmin123` |
+| **Gestor de Estoque** | `gestor@sistema.local` | `gestor123` |
+| **Vendedor** | `vendedor@sistema.local` | `vendedor123` |
 
-> ⚠️ **Importante:** Altere a senha padrão em produção!
+> ⚠️ **Importante:** Altere as senhas padrão em produção!
 
 ---
 

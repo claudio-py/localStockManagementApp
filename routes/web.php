@@ -12,6 +12,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\VendaController;
+use App\Http\Controllers\DashboardController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -82,6 +83,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/vendas', [AdminVendaController::class, 'index'])->name('vendas.index');
             Route::get('/vendas/{venda}', [AdminVendaController::class, 'show'])->name('vendas.show');
         });
+
+        // Dashboard statistics API (admin only)
+        Route::get('/dashboard/stats', [DashboardController::class, 'stats'])->name('dashboard.stats');
     });
 });
 
