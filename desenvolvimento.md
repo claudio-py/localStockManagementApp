@@ -13,7 +13,7 @@ O sistema implementa uma hierarquia de cargos com quatro niveis de acesso, cada 
 
 O fluxo de uso da aplicacao inicia-se com a configuracao inicial (/setup), onde o primeiro administrador principal e criado. A partir desse ponto, esse administrador pode criar os demais usuarios do sistema. Gestores de estoque cadastram marcas, categorias e itens, podendo tambem importar itens em lote via arquivo Excel (.xlsx). Vendedores registram clientes e realizam vendas selecionando itens do estoque, sendo o total calculado automaticamente e o estoque decrementado. Todas as acoes de criacao, edicao e exclusao sao registradas automaticamente na tabela de logs para fins de auditoria.
 
-O sistema aplica normalizacao automatica nos dados textuais: todos os textos sao convertidos para letras maiusculas e os acentos sao removidos (por exemplo, "Informatica" torna-se "INFORMATICA"). Na importacao de itens via Excel, itens com nomes ja existentes tem o estoque somado ao valor atual, evitando duplicacoes.
+O sistema aplica normalizacao automatica nos campos de texto de itens, marcas e categorias: os nomes e descricoes dessas entidades sao convertidos para letras maiusculas e os acentos sao removidos (por exemplo, "Informatica" torna-se "INFORMATICA"). Os nomes de usuarios e clientes nao passam por essa normalizacao, sendo armazenados conforme digitados. Na importacao de itens via Excel, itens com nomes ja existentes tem o estoque somado ao valor atual, evitando duplicacoes.
 
 ---
 
